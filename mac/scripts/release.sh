@@ -10,7 +10,7 @@
 # mac/scripts/local.env (git-ignored).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION=${AUDIOMEMO_VERSION:-1.0}; BUILD=${AUDIOMEMO_BUILD:-3}   # keep in step with the Mac App Store build
+VERSION=${AUDIOMEMO_VERSION:-1.1}; BUILD=${AUDIOMEMO_BUILD:-4}   # keep in step with the Mac App Store build
 [ -f scripts/local.env ] && source scripts/local.env
 IDENTITY=${AUDIOMEMO_SIGN_IDENTITY:-$(security find-identity -v -p codesigning | grep -m1 "Developer ID Application" | awk '{print $2}' || true)}
 [ -n "$IDENTITY" ] || { echo "⛔ 鑰匙圈沒有 Developer ID Application 憑證（見 README「發布」）"; exit 1; }

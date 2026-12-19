@@ -9,12 +9,12 @@
 #   AUDIOMEMO_NOTARY_KEY      App Store Connect API key (.p8)
 #   AUDIOMEMO_NOTARY_KEY_ID   key ID
 #   AUDIOMEMO_NOTARY_ISSUER   issuer ID
-#   AUDIOMEMO_VERSION (default 0.1), AUDIOMEMO_BUILD (default 1)
+#   AUDIOMEMO_VERSION (default 1.1), AUDIOMEMO_BUILD (default 4)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f scripts/local.env ] && source scripts/local.env
 : "${AUDIOMEMO_TEAM_ID:?}" "${AUDIOMEMO_MAS_PROFILE:?}" "${AUDIOMEMO_NOTARY_KEY:?}" "${AUDIOMEMO_NOTARY_KEY_ID:?}" "${AUDIOMEMO_NOTARY_ISSUER:?}"
-VERSION=${AUDIOMEMO_VERSION:-0.1}; BUILD=${AUDIOMEMO_BUILD:-1}
+VERSION=${AUDIOMEMO_VERSION:-1.1}; BUILD=${AUDIOMEMO_BUILD:-4}
 BUNDLE_ID=com.bookai.audiomemo
 APPSIGN=$(security find-identity -v -p codesigning | grep -m1 "Apple Distribution" | awk '{print $2}')
 PKGSIGN=$(security find-identity -v | grep -m1 -E "3rd Party Mac Developer Installer|Mac Installer Distribution" | sed -E 's/.*"(.*)"/\1/')
