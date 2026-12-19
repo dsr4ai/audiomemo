@@ -515,6 +515,30 @@
     "settings.osmiNotSignedIn": {
       "en": "Not signed in",
       "zh-Hant": "尚未登入"
+    },
+    "notice.writeRecovered": {
+      "en": "Recording was interrupted and has been resumed automatically.",
+      "zh-Hant": "錄音曾中斷，已自動接續。"
+    },
+    "notice.captureRecovered": {
+      "en": "Audio capture stalled and was restarted automatically.",
+      "zh-Hant": "收音中斷，已自動重新啟動。"
+    },
+    "notice.shortFile": {
+      "en": "The saved file (%@) is shorter than the recording time (%@). Part of the recording may be missing.",
+      "zh-Hant": "存好的檔案（%@）比錄音時間（%@）短，可能有一段沒錄到。"
+    },
+    "notice.segmentsKept": {
+      "en": "The recording was saved as several files because the parts could not be merged.",
+      "zh-Hant": "各段無法合併，已分開存成多個檔案。"
+    },
+    "error.writeFailed": {
+      "en": "The recording file can't be written (disk full or folder unavailable?). Stop and check the recording folder.",
+      "zh-Hant": "錄音檔寫不進去（磁碟滿了或資料夾不能用？）。請先停止錄音並檢查錄音資料夾。"
+    },
+    "notice.allSilent": {
+      "en": "No sound has been recorded for 30 seconds. Check the microphone, and that AudioMemo is allowed to record system audio (System Settings › Privacy & Security).",
+      "zh-Hant": "30 秒來沒有錄到任何聲音。請檢查麥克風，並確認 AudioMemo 有「系統錄音」權限（系統設定 › 隱私權與安全性）。"
     }
   },
   "infoPlist": {

@@ -3572,6 +3572,89 @@
         }
       }
     },
+    "error.writeFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording file can't be written (disk full or folder unavailable?). Stop and check the recording folder."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording file can't be written (disk full or folder unavailable?). Stop and check the recording folder."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recording file can't be written (disk full or folder unavailable?). Stop and check the recording folder."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "The recording file can't be written (disk full or folder unavailable?). Stop and check the recording folder."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording file can't be written (disk full or folder unavailable?). Stop and check the recording folder."
+          }
+        },
+        "es-MX": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording file can't be written (disk full or folder unavailable?). Stop and check the recording folder."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording file can't be written (disk full or folder unavailable?). Stop and check the recording folder."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording file can't be written (disk full or folder unavailable?). Stop and check the recording folder."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording file can't be written (disk full or folder unavailable?). Stop and check the recording folder."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording file can't be written (disk full or folder unavailable?). Stop and check the recording folder."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "錄音檔寫不進去（磁碟滿了或資料夾不能用？）。請先停止錄音並檢查錄音資料夾。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording file can't be written (disk full or folder unavailable?). Stop and check the recording folder."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錄音檔寫不進去（磁碟滿了或資料夾不能用？）。請先停止錄音並檢查錄音資料夾。"
+          }
+        }
+      }
+    },
     "format.aiff": {
       "extractionState": "manual",
       "localizations": {
@@ -4902,6 +4985,89 @@
         }
       }
     },
+    "notice.allSilent": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "new",
+            "value": "No sound has been recorded for 30 seconds. Check the microphone, and that AudioMemo is allowed to record system audio (System Settings › Privacy & Security)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "No sound has been recorded for 30 seconds. Check the microphone, and that AudioMemo is allowed to record system audio (System Settings › Privacy & Security)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No sound has been recorded for 30 seconds. Check the microphone, and that AudioMemo is allowed to record system audio (System Settings › Privacy & Security)."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "No sound has been recorded for 30 seconds. Check the microphone, and that AudioMemo is allowed to record system audio (System Settings › Privacy & Security)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "No sound has been recorded for 30 seconds. Check the microphone, and that AudioMemo is allowed to record system audio (System Settings › Privacy & Security)."
+          }
+        },
+        "es-MX": {
+          "stringUnit": {
+            "state": "new",
+            "value": "No sound has been recorded for 30 seconds. Check the microphone, and that AudioMemo is allowed to record system audio (System Settings › Privacy & Security)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "No sound has been recorded for 30 seconds. Check the microphone, and that AudioMemo is allowed to record system audio (System Settings › Privacy & Security)."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "new",
+            "value": "No sound has been recorded for 30 seconds. Check the microphone, and that AudioMemo is allowed to record system audio (System Settings › Privacy & Security)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "No sound has been recorded for 30 seconds. Check the microphone, and that AudioMemo is allowed to record system audio (System Settings › Privacy & Security)."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "new",
+            "value": "No sound has been recorded for 30 seconds. Check the microphone, and that AudioMemo is allowed to record system audio (System Settings › Privacy & Security)."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "30 秒來沒有錄到任何聲音。請檢查麥克風，並確認 AudioMemo 有「系統錄音」權限（系統設定 › 隱私權與安全性）。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "No sound has been recorded for 30 seconds. Check the microphone, and that AudioMemo is allowed to record system audio (System Settings › Privacy & Security)."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 秒來沒有錄到任何聲音。請檢查麥克風，並確認 AudioMemo 有「系統錄音」權限（系統設定 › 隱私權與安全性）。"
+          }
+        }
+      }
+    },
     "notice.bluetooth": {
       "extractionState": "manual",
       "localizations": {
@@ -4981,6 +5147,89 @@
           "stringUnit": {
             "state": "translated",
             "value": "藍牙麥克風會讓錄音與耳機變成通話音質，建議改用 Mac 或 iPhone 的麥克風"
+          }
+        }
+      }
+    },
+    "notice.captureRecovered": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Audio capture stalled and was restarted automatically."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Audio capture stalled and was restarted automatically."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio capture stalled and was restarted automatically."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Audio capture stalled and was restarted automatically."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Audio capture stalled and was restarted automatically."
+          }
+        },
+        "es-MX": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Audio capture stalled and was restarted automatically."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Audio capture stalled and was restarted automatically."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Audio capture stalled and was restarted automatically."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Audio capture stalled and was restarted automatically."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Audio capture stalled and was restarted automatically."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "收音中斷，已自動重新啟動。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Audio capture stalled and was restarted automatically."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收音中斷，已自動重新啟動。"
           }
         }
       }
@@ -5483,6 +5732,172 @@
         }
       }
     },
+    "notice.segmentsKept": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording was saved as several files because the parts could not be merged."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording was saved as several files because the parts could not be merged."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recording was saved as several files because the parts could not be merged."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "The recording was saved as several files because the parts could not be merged."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording was saved as several files because the parts could not be merged."
+          }
+        },
+        "es-MX": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording was saved as several files because the parts could not be merged."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording was saved as several files because the parts could not be merged."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording was saved as several files because the parts could not be merged."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording was saved as several files because the parts could not be merged."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording was saved as several files because the parts could not be merged."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "各段無法合併，已分開存成多個檔案。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The recording was saved as several files because the parts could not be merged."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各段無法合併，已分開存成多個檔案。"
+          }
+        }
+      }
+    },
+    "notice.shortFile": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The saved file (%@) is shorter than the recording time (%@). Part of the recording may be missing."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The saved file (%@) is shorter than the recording time (%@). Part of the recording may be missing."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved file (%@) is shorter than the recording time (%@). Part of the recording may be missing."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "The saved file (%@) is shorter than the recording time (%@). Part of the recording may be missing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The saved file (%@) is shorter than the recording time (%@). Part of the recording may be missing."
+          }
+        },
+        "es-MX": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The saved file (%@) is shorter than the recording time (%@). Part of the recording may be missing."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The saved file (%@) is shorter than the recording time (%@). Part of the recording may be missing."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The saved file (%@) is shorter than the recording time (%@). Part of the recording may be missing."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The saved file (%@) is shorter than the recording time (%@). Part of the recording may be missing."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The saved file (%@) is shorter than the recording time (%@). Part of the recording may be missing."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "存好的檔案（%@）比錄音時間（%@）短，可能有一段沒錄到。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The saved file (%@) is shorter than the recording time (%@). Part of the recording may be missing."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存好的檔案（%@）比錄音時間（%@）短，可能有一段沒錄到。"
+          }
+        }
+      }
+    },
     "notice.switchedDevice": {
       "extractionState": "manual",
       "localizations": {
@@ -5728,6 +6143,89 @@
           "stringUnit": {
             "state": "translated",
             "value": "已上傳，請在瀏覽器完成"
+          }
+        }
+      }
+    },
+    "notice.writeRecovered": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Recording was interrupted and has been resumed automatically."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Recording was interrupted and has been resumed automatically."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording was interrupted and has been resumed automatically."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Recording was interrupted and has been resumed automatically."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Recording was interrupted and has been resumed automatically."
+          }
+        },
+        "es-MX": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Recording was interrupted and has been resumed automatically."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Recording was interrupted and has been resumed automatically."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Recording was interrupted and has been resumed automatically."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Recording was interrupted and has been resumed automatically."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Recording was interrupted and has been resumed automatically."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "錄音曾中斷，已自動接續。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Recording was interrupted and has been resumed automatically."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錄音曾中斷，已自動接續。"
           }
         }
       }

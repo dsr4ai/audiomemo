@@ -29,9 +29,6 @@ final class CaptureEngine: @unchecked Sendable {
 
     // MARK: - 跨執行緒共享的狀態（IOProc 在即時執行緒上讀寫）
     private struct Shared {
-        var paused = false
-        var writing = false
-        var framesWritten: Int64 = 0
         var micSumSq: Float = 0      // 自上次 takeLevels 起，實際寫入（增益＋靜音後）的平方和
         var sysSumSq: Float = 0
         var levelFrames = 0
@@ -41,7 +38,6 @@ final class CaptureEngine: @unchecked Sendable {
         var aecOn = false               // 自己做的回音消除
         var aecNanos: UInt64 = 0        // 回音消除累計 CPU 時間
         var aecFrames: Int64 = 0
-        var gapStart: UInt64 = 0        // 換裝置時舊裝置停下的時間；新裝置第一次回呼時補寫這段靜音
         var callbacks = 0
         var micGain: Float = 1
     }
@@ -50,7 +46,11 @@ final class CaptureEngine: @unchecked Sendable {
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
     private var procID: AudioDeviceIOProcID?
-    private var file: ExtAudioFileRef?
+    /// 寫檔層（檢查每次寫入、失敗可換段、空檔補靜音）。即時執行緒只呼叫 writer.write。
+    private var writer: SegmentedWriter?
+    /// start／switch／rotate／stop 一次只能有一個在跑（換裝置中不能同時停止或換段）。
+    private let controlLock = NSLock()
+    private var rawCaptureMode = false
     private var scratch: UnsafeMutablePointer<Float>?
     private let scratchFrames = 16384
     private(set) var sampleRate: Double = 48000   // 目前聚合裝置的取樣率（換麥克風可能改變）
@@ -58,7 +58,6 @@ final class CaptureEngine: @unchecked Sendable {
     private var resamplePos: Double = 0
     private var resamplePrev: (Float, Float) = (0, 0)
     private var resampled = UnsafeMutablePointer<Float>.allocate(capacity: 16384 * 2 * 4)
-    private var zeros = UnsafeMutablePointer<Float>.allocate(capacity: 4096 * 2)
     private(set) var currentMicUID: String?
     private var vpMic: VoiceProcessingMic?
     private(set) var echoCancellationOn = false
@@ -93,7 +92,15 @@ final class CaptureEngine: @unchecked Sendable {
     var isRunning: Bool { procID != nil }
     /// 音訊真的開始流進來了（第一次回呼之後）。聚合裝置啟動約需 2–3 秒。
     var hasAudio: Bool { shared.withLock { $0.callbacks > 0 } }
-    var framesWritten: Int64 { shared.withLock { $0.framesWritten } }
+    var framesWritten: Int64 { writer?.framesWritten ?? 0 }
+    /// 寫檔狀態與收音回呼次數（看門狗用）。
+    var writerHealth: SegmentedWriter.Health? { writer?.health }
+    var micGain: Float { shared.withLock { $0.micGain } }
+    var callbackCount: Int { shared.withLock { $0.callbacks } }
+    /// 這次錄音寫出的所有段落（正常只有一段；寫檔失敗換段後有多段，停止後要合併）。
+    var segments: [URL] { writer?.segments ?? [] }
+    /// 測試用：讓下一次寫入失敗（模擬 -66570）。
+    func debugInjectWriteFailure() { writer?.debugInjectFailure() }
 
     var elapsed: TimeInterval { Double(framesWritten) / fileRate }
 
@@ -111,19 +118,24 @@ final class CaptureEngine: @unchecked Sendable {
     /// 單軌靜音：該軌寫入靜音（其餘照常）。
     func setMuted(mic: Bool, system: Bool) { shared.withLock { $0.micMuted = mic; $0.sysMuted = system } }
 
-    func setPaused(_ paused: Bool) { shared.withLock { $0.paused = paused } }
+    func setPaused(_ paused: Bool) { writer?.setPaused(paused) }
 
     // MARK: - 開始／停止
 
     func start(micUID: String?, outputURL: URL) throws {
+        controlLock.lock(); defer { controlLock.unlock() }
         precondition(procID == nil)
         do {
             try createTap()
             try createAggregate(micUID: micUID)
             fileRate = sampleRate
             resamplePos = 0; resamplePrev = (0, 0)
-            zeros.initialize(repeating: 0, count: 4096 * 2)
-            try openFile(url: outputURL)
+            rawCaptureMode = rawCapture
+            let w = SegmentedWriter(fileRate: fileRate, caf: rawCapture)
+            w.log = { DebugLog.write($0) }
+            try w.open(url: outputURL)
+            writer = w
+            configureProcessing()
             try startIO()
             currentMicUID = micUID
         } catch {
@@ -132,24 +144,48 @@ final class CaptureEngine: @unchecked Sendable {
         }
     }
 
-    /// 錄音中換麥克風：不關檔，只重建 tap＋聚合裝置；中間空檔在新裝置第一次回呼時補寫靜音。
+    /// 錄音中換麥克風（或重建已經死掉的收音）：不關檔，只重建 tap＋聚合裝置。
+    /// 換的期間寫入暫停，新裝置開始出聲後把空檔分塊補上靜音（絕不一次塞大段，見 SegmentedWriter）。
+    /// `force`：就算是同一支也重建（看門狗發現收音停了）。
+    /// 失敗時圖是拆掉的（procID == nil），但檔案還開著、空檔還在累計；呼叫端可以再呼叫一次重試（這次不會被 guard 擋掉）。
     /// 在背景執行緒呼叫（建裝置要一點時間）。
-    func switchMicrophone(to micUID: String) throws {
-        guard procID != nil, micUID != currentMicUID else { return }
-        shared.withLock { $0.gapStart = DispatchTime.now().uptimeNanoseconds }
+    func switchMicrophone(to micUID: String, force: Bool = false) throws {
+        controlLock.lock(); defer { controlLock.unlock() }
+        guard let writer else { return }
+        guard procID == nil || force || micUID != currentMicUID else { return }
+        writer.beginGap()
         teardownGraph()
+        let oldRate = sampleRate
         do {
             try createTap()
             try createAggregate(micUID: micUID)
+            if sampleRate != oldRate { reconfigureAECForNewRate() }
+            let cb0 = callbackCount
             try startIO()
             currentMicUID = micUID
             if echoCancellationOn { setEchoCancellation(true) }   // 回音消除跟著換到新麥克風
+            // 等新裝置第一次回呼（約 1–3 秒），空檔補到這之後
+            for _ in 0..<80 where callbackCount == cb0 { usleep(100_000) }
+            writer.endGap()
             DebugLog.write("switched mic -> \(micUID) sr=\(sampleRate) fileRate=\(fileRate)")
         } catch {
             teardownGraph()
+            // 不 endGap：檔案維持暫停寫入、空檔繼續累計，下一次重試成功時一起補
             throw error
         }
     }
+
+    /// 寫檔層出錯（回傳值非 noErr，之後的寫入都會失敗）→ 關掉壞檔、開新段落接續，收音圖不動。
+    func rotateFile(to url: URL) throws {
+        controlLock.lock(); defer { controlLock.unlock() }
+        guard let writer else { return }
+        let h = writer.health
+        DebugLog.write("rotate: write failed status=\(h.lastStatus) failures=\(h.failures) framesWritten=\(h.framesWritten) -> new segment \(url.lastPathComponent)")
+        try writer.rotate(to: url)
+    }
+
+    /// 還沒有檔案可寫（換段時開新檔失敗）→ 再試著開。
+    var needsFile: Bool { writer.map { !$0.isOpen } ?? false }
 
     /// 自己做的回音消除開／關（即時、不斷錄；只是切換麥克風取哪一路）。
     func setAEC(_ on: Bool) {
@@ -206,18 +242,19 @@ final class CaptureEngine: @unchecked Sendable {
 
     /// 停止並把檔案收尾寫完（寫出 moov）。回傳實際寫入的影格數。
     @discardableResult
-    func stop() -> Int64 { teardown() }
+    func stop() -> Int64 { controlLock.lock(); defer { controlLock.unlock() }; return teardown() }
 
     @discardableResult
     private func teardown() -> Int64 {
         shared.withLock { $0.useVPMic = false }
         vpMic?.stop(); vpMic = nil; echoCancellationOn = false
-        let st = shared.withLock { s -> Shared in s.writing = false; return s }
+        let st = shared.withLock { $0 }
+        let wh = writer?.health
         if let procID {
             AudioDeviceStop(aggregateID, procID)
             AudioDeviceDestroyIOProcID(aggregateID, procID)
             let wall = Double(DispatchTime.now().uptimeNanoseconds - startedAt) / 1e9
-            DebugLog.write("io stats: callbacks=\(st.callbacks) frames=\(st.framesWritten) wall=\(wall)s micGain=\(st.micGain) autoLevel=\(autoLevel)")
+            DebugLog.write("io stats: callbacks=\(st.callbacks) frames=\(wh?.framesWritten ?? 0) writeFailures=\(wh?.failures ?? 0) segments=\(wh?.segments ?? 0) wall=\(wall)s micGain=\(st.micGain) autoLevel=\(autoLevel)")
             if st.aecFrames > 0 {
                 let cpu = Double(st.aecNanos) / 1e9 / (Double(st.aecFrames) / sampleRate) * 100
                 let s = aecStats
@@ -226,15 +263,12 @@ final class CaptureEngine: @unchecked Sendable {
         }
         procID = nil
         teardownGraph()
-        if let file {
-            ExtAudioFileDispose(file)   // 會把非同步寫入的尾巴寫完、補好 moov
-        }
-        file = nil
+        let total = writer?.close() ?? 0   // 會把非同步寫入的尾巴寫完、補好 moov
         currentMicUID = nil
         scratch?.deallocate()
         scratch = nil
         if let a = aec { am_aec_destroy(a); aec = nil }
-        return st.framesWritten
+        return total
     }
 
     // MARK: - 步驟
@@ -301,49 +335,8 @@ final class CaptureEngine: @unchecked Sendable {
         if layout.count <= micBufferCount { micBufferCount = max(0, layout.count - 1) }
     }
 
-    private func openFile(url: URL) throws {
-        var aac = AudioStreamBasicDescription()
-        aac.mFormatID = kAudioFormatMPEG4AAC
-        // AAC 最高 48 kHz；裝置是 88.2／96 kHz 時由 ExtAudioFile 自動轉成 48 kHz
-        let standard: [Double] = [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000]
-        aac.mSampleRate = standard.contains(fileRate) ? fileRate : (fileRate > 48000 ? 48000 : 44100)
-        aac.mChannelsPerFrame = 2
-        var f: ExtAudioFileRef?
-        var lpcm = AudioStreamBasicDescription(
-            mSampleRate: fileRate, mFormatID: kAudioFormatLinearPCM,
-            mFormatFlags: kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked,
-            mBytesPerPacket: 8, mFramesPerPacket: 1, mBytesPerFrame: 8,
-            mChannelsPerFrame: 2, mBitsPerChannel: 32, mReserved: 0)
-        var st = rawCapture
-            ? ExtAudioFileCreateWithURL(url as CFURL, kAudioFileCAFType, &lpcm, nil, AudioFileFlags.eraseFile.rawValue, &f)
-            : ExtAudioFileCreateWithURL(url as CFURL, kAudioFileM4AType, &aac, nil, AudioFileFlags.eraseFile.rawValue, &f)
-        guard st == noErr, let f else { throw Failure(step: "ExtAudioFileCreateWithURL", status: st) }
-        file = f
-
-        var client = AudioStreamBasicDescription(
-            mSampleRate: fileRate, mFormatID: kAudioFormatLinearPCM,
-            mFormatFlags: kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked,
-            mBytesPerPacket: 8, mFramesPerPacket: 1, mBytesPerFrame: 8,
-            mChannelsPerFrame: 2, mBitsPerChannel: 32, mReserved: 0)
-        st = ExtAudioFileSetProperty(f, kExtAudioFileProperty_ClientDataFormat,
-                                     UInt32(MemoryLayout<AudioStreamBasicDescription>.size), &client)
-        guard st == noErr else { throw Failure(step: "ClientDataFormat", status: st) }
-
-        // AAC 256 kbps（透明品質，約每分鐘 1.9 MB）：設定編碼器位元率後要清掉 ConverterConfig 讓設定生效
-        var conv: AudioConverterRef?
-        var convSize = UInt32(MemoryLayout<AudioConverterRef?>.size)
-        if !rawCapture, ExtAudioFileGetProperty(f, kExtAudioFileProperty_AudioConverter, &convSize, &conv) == noErr, let conv {
-            var bitrate: UInt32 = 256_000
-            let bst = AudioConverterSetProperty(conv, kAudioConverterEncodeBitRate, UInt32(MemoryLayout<UInt32>.size), &bitrate)
-            var nilConfig: Unmanaged<CFPropertyList>? = nil
-            ExtAudioFileSetProperty(f, kExtAudioFileProperty_ConverterConfig, UInt32(MemoryLayout<Unmanaged<CFPropertyList>?>.size), &nilConfig)
-            if bst != noErr { DebugLog.write("set AAC bitrate failed \(bst)") }
-        }
-
-        // 先在非即時執行緒初始化非同步寫入的緩衝
-        st = ExtAudioFileWriteAsync(f, 0, nil)
-        guard st == noErr else { throw Failure(step: "ExtAudioFileWriteAsync(prime)", status: st) }
-
+    /// 處理鏈初始化（錄音開始時一次）：暫存區、自動音量平衡、限幅、回音消除、狀態歸零。
+    private func configureProcessing() {
         scratch = UnsafeMutablePointer<Float>.allocate(capacity: scratchFrames * 2)
         autoLevel = UserDefaults.standard.object(forKey: "autoLevel") == nil ? true : UserDefaults.standard.bool(forKey: "autoLevel")
         // 自動音量平衡（core/am_level.c）：麥克風講話時約 -15 dBFS、系統聲約 -17 dBFS；底噪不放大
@@ -356,7 +349,16 @@ final class CaptureEngine: @unchecked Sendable {
         aecLatency = Int(am_aec_latency(aec))
         sysDelayL = [Float](repeating: 0, count: aecLatency); sysDelayR = sysDelayL; micDelay = sysDelayL; delayPos = 0
         micMuteGain = 1; sysMuteGain = 1
-        shared.withLock { $0 = Shared(); $0.writing = true }
+        shared.withLock { $0 = Shared() }
+    }
+
+    /// 換到取樣率不同的麥克風：回音消除器與延遲線是依取樣率建的，要跟著重建（圖已停，不在即時執行緒上）。
+    private func reconfigureAECForNewRate() {
+        if let a = aec { am_aec_destroy(a) }
+        aec = am_aec_create(Int32(sampleRate))
+        aecLatency = Int(am_aec_latency(aec))
+        sysDelayL = [Float](repeating: 0, count: aecLatency); sysDelayR = sysDelayL; micDelay = sysDelayL; delayPos = 0
+        DebugLog.write("aec recreated for sr=\(sampleRate)")
     }
 
     private func startIO() throws {
@@ -375,7 +377,7 @@ final class CaptureEngine: @unchecked Sendable {
     // MARK: - 即時執行緒
 
     private func process(_ input: UnsafePointer<AudioBufferList>, micBuffers: Int) {
-        guard let file, let out = scratch else { return }
+        guard writer != nil, let out = scratch else { return }
         let abl = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input))
         guard abl.count > 0 else { return }
 
@@ -523,41 +525,15 @@ final class CaptureEngine: @unchecked Sendable {
         }
 
         let mq = micOutSq, sq = sysOutSq
-        let fr = fileRate
-        let wf = writeFrames
-        let (shouldWrite, gapFrames) = shared.withLock { s -> (Bool, Int) in
+        shared.withLock { s in
             s.micSumSq += mq
             s.sysSumSq += sq
             s.levelFrames += frames
             s.callbacks += 1
             s.micGain = gain
-            var gap = 0
-            if s.gapStart > 0 {
-                // 換裝置的空檔：補寫靜音（最多 30 秒），時間軸才對得上
-                let secs = Double(DispatchTime.now().uptimeNanoseconds - s.gapStart) / 1e9
-                gap = Int(min(secs, 30) * fr)
-                s.gapStart = 0
-            }
-            let w = s.writing && !s.paused
-            if w { s.framesWritten += Int64(wf + gap) } else { gap = 0 }
-            return (w, gap)
         }
-        guard shouldWrite else { return }
-
-        var remaining = gapFrames
-        while remaining > 0 {
-            let n = min(remaining, 4096)
-            var z = AudioBufferList(mNumberBuffers: 1, mBuffers: AudioBuffer(
-                mNumberChannels: 2, mDataByteSize: UInt32(n * 8), mData: UnsafeMutableRawPointer(zeros)))
-            ExtAudioFileWriteAsync(file, UInt32(n), &z)
-            remaining -= n
-        }
-        guard writeFrames > 0 else { return }
-        var list = AudioBufferList(mNumberBuffers: 1,
-                                   mBuffers: AudioBuffer(mNumberChannels: 2,
-                                                         mDataByteSize: UInt32(writeFrames * 8),
-                                                         mData: UnsafeMutableRawPointer(writePtr)))
-        ExtAudioFileWriteAsync(file, UInt32(writeFrames), &list)
+        // 寫入（暫停、換裝置補空檔中、已失敗時由 writer 略過；失敗會被記下，由看門狗處理）
+        writer?.write(writePtr, frames: writeFrames)
     }
 }
 
